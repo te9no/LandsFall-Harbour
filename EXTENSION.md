@@ -8,6 +8,7 @@
 | 機能 | 場所 | 本家ファイルの差し込み口 |
 | --- | --- | --- |
 | Android 版 Chrome から USB で接続（WebUSB） | `src/ext/androidUsb.ts` | `src/main.tsx` の先頭の import、`src/App.tsx` のお知らせ文 |
+| 無線で接続（ペアリング済みで接続中のキーボードが対象） | `src/ext/wirelessTransport.ts`、`src/ext/WirelessConnect.tsx` | `src/App.tsx` の接続処理と接続画面 |
 | ファームウェアの書き込み（自動・ドライブ選択） | `src/ext/FirmwarePanel.tsx`、`public/firmware/` | `src/App.tsx` の接続画面 |
 | 版・電池残量の表示 | `src/ext/DeviceStatusBar.tsx` | `src/App.tsx` のメッセージ欄 |
 | キーマップの書き出し・読み込み（JSON） | `src/ext/keymapFile.ts` | `src/App.tsx` のキーマップ操作欄 |

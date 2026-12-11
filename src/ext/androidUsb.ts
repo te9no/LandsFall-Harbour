@@ -1,7 +1,7 @@
 // @ts-nocheck -- ported unchanged from the patched bundle (hardware-facing logic kept byte for byte).
 // LandsFall Harbour: USB serial over WebUSB (te9no extension).
 // Chrome on Android has WebUSB, but its Web Serial lists no USB ports on most
-// devices (only Bluetooth ones, or nothing). There, navigator.serial is replaced
+// devices (only wireless ones, or nothing). There, navigator.serial is replaced
 // by a small Web Serial work-alike that drives the keyboard's USB CDC-ACM
 // interfaces through WebUSB, so connecting and serial flashing work unchanged.
 // Desktop browsers keep their own Web Serial.

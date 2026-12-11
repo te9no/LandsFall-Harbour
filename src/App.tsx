@@ -38,6 +38,8 @@ import { createStudioRpcCall, StudioRpcTimeoutError } from "./studioRpc";
 import type { StudioRpcCall } from "./studioRpc";
 import DeviceStatusBar from "./ext/DeviceStatusBar";
 import FirmwarePanel from "./ext/FirmwarePanel";
+import WirelessConnect from "./ext/WirelessConnect";
+import { connectWireless } from "./ext/wirelessTransport";
 import { buildKeymapFile, downloadKeymapFile, keymapImportSummary, pickKeymapFile, planKeymapImport } from "./ext/keymapFile";
 
 type Session = {
@@ -624,13 +626,13 @@ function Harbour({ settingsRegistry }: { settingsRegistry: ReturnType<typeof cre
     if (studioUnlocked && session && keymap.status !== "ready") void loadKeymap(session, true);
   }, [studioUnlocked]);
 
-  const connect = async () => {
+  const connect = async (open = connectSerial) => {
     if (isLoading || isClosing || closeFailed || connection.current) return;
     setError(null);
     setIsLoading(true);
     try {
       if (closingPromise.current) await closingPromise.current;
-      const transport = await connectSerial();
+      const transport = await open();
       const controller = new AbortController();
       const rpc = create_rpc_connection(transport, { signal: controller.signal });
       const queued = createStudioRpcCall(rpc, (description) => {
@@ -1104,6 +1106,8 @@ function Harbour({ settingsRegistry }: { settingsRegistry: ReturnType<typeof cre
         <p>USBケーブルでLandsFallのセントラル側を接続してください</p>
         <button className="primary-button connect-button" type="button" disabled={!serialAvailable || isLoading || isClosing || closeFailed}
           onClick={() => void connect()}>{isClosing ? "接続を終了中…" : isLoading ? "接続中…" : "USB で接続"}</button>
+        <WirelessConnect disabled={isLoading || isClosing || closeFailed} busy={isLoading}
+          onConnect={() => void connect(connectWireless)} />
         <FirmwarePanel />
       </main>}
       {deviceName && studioUnlocked === false && <StudioUnlockGuide />}
