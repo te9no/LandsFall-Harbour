@@ -1,0 +1,51 @@
+{
+  "format": "landsfall-harbour-firmware",
+  "version": 1,
+  "board": "xiao_ble//zmk",
+  "softdevice": "S140 v7",
+  "appStart": "0x27000",
+  "source": {
+    "branch": "ext",
+    "commit": "fbb67138501bd3be790784a05b45eaa6929eb5d5"
+  },
+  "builtAt": "2026-12-11",
+  "files": [
+    {
+      "central": "left",
+      "side": "left",
+      "role": "central",
+      "name": "landsfall_left-central-xiao-ble-zmk.uf2",
+      "size": 1039872,
+      "sha256": "ba3c650d60eb5cc151797ce05b3f8c6794567bd4af2d34fbda2849c9de26d81f"
+    },
+    {
+      "central": "left",
+      "side": "right",
+      "role": "peripheral",
+      "name": "landsfall_right-peripheral-xiao-ble-zmk.uf2",
+      "size": 614912,
+      "sha256": "f04a4f88c006445d88d1a880d49743eaa14057675f3d719d61ae1d58ded5d901"
+    },
+    {
+      "central": "right",
+      "side": "left",
+      "role": "peripheral",
+      "name": "landsfall_left-peripheral-xiao-ble-zmk.uf2",
+      "size": 614912,
+      "sha256": "15221a0e5abba6c42d47b066cca3c0157eee1ea86db87b55e03fdac4336fbc6d"
+    },
+    {
+      "central": "right",
+      "side": "right",
+      "role": "central",
+      "name": "landsfall_right-central-xiao-ble-zmk.uf2",
+      "size": 1039872,
+      "sha256": "6b6e43317c95f8982b5f1029d0577e7fc4de4c0128bca46b38f10941efa01504"
+    }
+  ],
+  "reset": {
+    "name": "settings_reset-xiao-ble-zmk.uf2",
+    "size": 118272,
+    "sha256": "6f7ab2acf799521d4bb677e553f9ce7ca95cb672e681a166e56ca80e7ee8bcbb"
+  }
+}

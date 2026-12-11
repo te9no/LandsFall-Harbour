@@ -3,6 +3,11 @@ import type { SideState } from "./trackpadActivationProtocol.ts";
 import protobuf from "protobufjs/minimal.js";
 import type { Writer as ProtoWriter } from "protobufjs/minimal.js";
 
+import { appendMessage, EXT_FIELD } from "./ext/proto";
+import { decodeExtCapabilities, decodeExtSettings, encodeExtSettings, equalExtSettings,
+  validateExtSettings } from "./ext/trackpadExt";
+import type { TrackpadExtCapabilities, TrackpadExtSettings } from "./ext/trackpadExt";
+
 const { Reader, Writer } = protobuf;
 
 export const TRACKPAD_SUBSYSTEM = "landsfall__trackpad";
@@ -28,6 +33,7 @@ export type TrackpadSettings = {
   inertiaDecayPercent: number;
   inertiaMaxDurationMs: number;
   inertiaInitialVelocityPercent: number;
+  ext?: TrackpadExtSettings;
 };
 
 export type TrackpadCapabilities = {
@@ -50,6 +56,7 @@ export type TrackpadCapabilities = {
   driverScrollDivisor: number;
   driverInertiaTriggerMs: number;
   driverInertiaTickMs: number;
+  ext?: TrackpadExtCapabilities;
 };
 
 export type TrackpadSnapshot = {
@@ -179,7 +186,8 @@ function encodeSettings(settings: TrackpadSettings): Uint8Array {
   if (settings.scrollStartTenthsMm !== undefined) {
     uint32Field(writer, 15, settings.scrollStartTenthsMm);
   }
-  return writer.finish();
+  const encoded = writer.finish();
+  return settings.ext ? appendMessage(encoded, EXT_FIELD, encodeExtSettings(settings.ext)) : encoded;
 }
 
 function encodeRevisionRequest(operation: "save" | "restoreSaved" | "stopPreview", revision: string): Uint8Array {
@@ -247,6 +255,7 @@ function parseCapabilities(bytes: Uint8Array): TrackpadCapabilities {
     driverScrollDivisor: numberAt(record, 15),
     driverInertiaTriggerMs: numberAt(record, 16),
     driverInertiaTickMs: numberAt(record, 17),
+    ...(bytesAt(record, EXT_FIELD) ? { ext: decodeExtCapabilities(bytesAt(record, EXT_FIELD)!) } : {}),
   };
 }
 
@@ -268,6 +277,7 @@ function parseSettings(bytes: Uint8Array): TrackpadSettings {
     inertiaDecayPercent: numberAt(record, 12),
     inertiaMaxDurationMs: numberAt(record, 13),
     inertiaInitialVelocityPercent: numberAt(record, 14),
+    ...(bytesAt(record, EXT_FIELD) ? { ext: decodeExtSettings(bytesAt(record, EXT_FIELD)!) } : {}),
   };
 }
 
@@ -334,7 +344,8 @@ export function equalTrackpadSettings(a: TrackpadSettings, b: TrackpadSettings):
     a.inertiaStartThreshold === b.inertiaStartThreshold &&
     a.inertiaDecayPercent === b.inertiaDecayPercent &&
     a.inertiaMaxDurationMs === b.inertiaMaxDurationMs &&
-    a.inertiaInitialVelocityPercent === b.inertiaInitialVelocityPercent;
+    a.inertiaInitialVelocityPercent === b.inertiaInitialVelocityPercent &&
+    equalExtSettings(a.ext, b.ext);
 }
 
 export function validateTrackpadSettings(settings: TrackpadSettings, caps: TrackpadCapabilities): string | null {
@@ -373,7 +384,7 @@ export function validateTrackpadSettings(settings: TrackpadSettings, caps: Track
        settings.inertiaMaxDurationMs < 50 || settings.inertiaMaxDurationMs > caps.inertiaMaxDurationMs.max)) {
     return `慣性持続時間は0（無制限）または50〜${caps.inertiaMaxDurationMs.max} msで入力してください。`;
   }
-  return null;
+  return validateExtSettings(settings.ext, caps.ext);
 }
 
 export function trackpadProfileLabel(id: number): string {

@@ -2,7 +2,9 @@
 
 LandsFall 専用のブラウザ設定アプリです。デスクトップ版 Chrome または Edge から USB で LandsFall に接続し、キーマップやトラックパッドを設定できます。機能によっては対応ファームウェアが必要です。
 
-[Harbour を開く](https://chalan-175.github.io/LandsFall-Harbour/)
+[Harbour を開く](https://te9no.github.io/LandsFall-Harbour/)
+
+このフォークは本家に拡張機能を加えたものです。内容は [EXTENSION.md](EXTENSION.md) を参照してください。
 
 ## ローカル開発
 

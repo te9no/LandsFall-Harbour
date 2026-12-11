@@ -10,6 +10,7 @@ import { decodeTrackpadReply, defaultTrackpadSettings, encodeTrackpadRequest,
 import type { TrackpadCapabilities, TrackpadSettings, TrackpadSnapshot } from "./trackpadSettingsProtocol";
 import { StudioRpcTimeoutError } from "./studioRpc";
 import type { StudioRpcCall } from "./studioRpc";
+import TrackpadExtPanel from "./ext/TrackpadExtPanel";
 
 type Props = { callRpc: StudioRpcCall | null; studioUnlocked: boolean | null; active?: boolean };
 type ViewState = "disconnected" | "checking" | "unsupported" | "incompatible" | "ready" | "error";
@@ -361,6 +362,9 @@ export default function TrackpadSettingsPanel({ callRpc, studioUnlocked, active 
                   value={Number.isNaN(draft.inertiaMaxDurationMs) ? "" : draft.inertiaMaxDurationMs} onChange={(event) => update("inertiaMaxDurationMs", event.target.valueAsNumber)} />
               </label>
             </fieldset>
+            <TrackpadExtPanel draft={draft} capabilities={capabilities} disabled={controlsDisabled}
+              profileLabel={trackpadProfileLabel(profileId)} makeDefault={defaultTrackpadSettings}
+              replace={(next) => { setDraft(next); setOperationMessage(null); }} />
           </div>}
           {validationMessage && <p className="error" role="alert">{validationMessage}</p>}
           {operationMessage && <p className="settings-status" role="status">{operationMessage}</p>}

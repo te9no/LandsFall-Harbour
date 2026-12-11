@@ -36,6 +36,9 @@ import { decodeKeyTrialEvent, decodeKeyTrialReply, encodeHidSuppressionRequest, 
   KEY_TRIAL_PROTOCOL_VERSION } from "./keyTrialProtocol";
 import { createStudioRpcCall, StudioRpcTimeoutError } from "./studioRpc";
 import type { StudioRpcCall } from "./studioRpc";
+import DeviceStatusBar from "./ext/DeviceStatusBar";
+import FirmwarePanel from "./ext/FirmwarePanel";
+import { buildKeymapFile, downloadKeymapFile, keymapImportSummary, pickKeymapFile, planKeymapImport } from "./ext/keymapFile";
 
 type Session = {
   close: () => Promise<void>;
@@ -142,6 +145,7 @@ function Harbour({ settingsRegistry }: { settingsRegistry: ReturnType<typeof cre
   const [keymapBusy, setKeymapBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editorMessage, setEditorMessage] = useState<string | null>(null);
+  const [keymapFileMessage, setKeymapFileMessage] = useState<string | null>(null);
   const [trialStatus, setTrialStatus] = useState("接続後に対応状況を確認します。");
   const [trialReady, setTrialReady] = useState(false);
   const [trialSupportsSuppression, setTrialSupportsSuppression] = useState(false);
@@ -935,6 +939,32 @@ function Harbour({ settingsRegistry }: { settingsRegistry: ReturnType<typeof cre
   const canAutoApply = canWriteKeymap && pendingCount > invalidDrafts && (!layerRename || dialogOpen) && !applyFailed;
   const canSaveKeymap = canWriteKeymap && unsaved && !pendingCount;
   const canDiscardKeymap = canWriteKeymap && (unsaved || pendingCount > 0);
+  // te9no extension: keymap export/import as a JSON file.
+  const exportKeymapFile = () => {
+    if (keymap.status !== "ready") return;
+    try {
+      downloadKeymapFile(buildKeymapFile(keymap.data, behaviorDetails, behaviorNames, deviceName));
+      setKeymapFileMessage("キーマップをファイルに書き出しました。");
+    } catch (cause) {
+      setKeymapFileMessage(cause instanceof Error ? cause.message : "書き出せませんでした。");
+    }
+  };
+  const importKeymapFile = () => {
+    void pickKeymapFile().then((file) => {
+      if (file === null) return;
+      if (keymap.status !== "ready" || !canWriteKeymap || pendingCount > 0) {
+        setKeymapFileMessage("読み込み中に状態が変わったため中止しました。もう一度お試しください。");
+        return;
+      }
+      const plan = planKeymapImport(file, keymap.data, behaviorDetails, behaviorNames,
+        { parameters, validBinding, equalBinding });
+      setEditorMessage(null);
+      setApplyFailed(false);
+      setDrafts(plan.drafts);
+      setNameDrafts(plan.nameDrafts);
+      setKeymapFileMessage(keymapImportSummary(plan));
+    }).catch((cause) => setKeymapFileMessage(cause instanceof Error ? cause.message : "読み込めませんでした。"));
+  };
   const keymapDraft = useMemo(() => ({ drafts, nameDrafts }), [drafts, nameDrafts]);
   useAutoApply(keymapDraft, canAutoApply, applyKeymapEdits);
   useSettingsEdit("keymap", {
@@ -1020,10 +1050,17 @@ function Harbour({ settingsRegistry }: { settingsRegistry: ReturnType<typeof cre
         <span role="status">{pendingCount > 0 ? `未反映 ${pendingCount} 件` : unsaved ? "未保存の変更あり" : "デバイスのキーマップ"}</span>
         <button className="primary-button" type="button" disabled={!canSaveKeymap}
           onClick={() => void saveOrDiscard(true)}>保存</button>
+        {route === "#/keymap" && <>
+          <button className="secondary-button" type="button" title="現在のキーマップを JSON ファイルに保存します"
+            disabled={keymapBusy || editing || pendingCount > 0} onClick={exportKeymapFile}>書き出し</button>
+          <button className="secondary-button" type="button" title="JSON ファイルのキーマップを読み込み、未保存の変更として反映します"
+            disabled={!canWriteKeymap || pendingCount > 0} onClick={importKeymapFile}>読み込み</button>
+        </>}
         <button className="secondary-button" type="button" disabled={!canDiscardKeymap}
           onClick={() => void saveOrDiscard(false)}>破棄</button>
         {invalidDrafts > 0 && <p role="status" className="keymap-help">未反映のうち {invalidDrafts} 件に有効な値を入力してください。</p>}
         {editorMessage && <p role="status" className="keymap-help">{editorMessage}</p>}
+        {route === "#/keymap" && keymapFileMessage && <p role="status" className="keymap-help">{keymapFileMessage}</p>}
       </div>
     );
   }
@@ -1058,7 +1095,8 @@ function Harbour({ settingsRegistry }: { settingsRegistry: ReturnType<typeof cre
       {modal}
       <div className="app-messages">
         {error && <p className="error" role="alert">{error}</p>}
-        {!serialAvailable && <p className="notice" role="status">このブラウザでは Web Serial を利用できません。デスクトップ版の Chrome または Edge で開いてください。</p>}
+        {!serialAvailable && <p className="notice" role="status">このブラウザでは USB 接続を利用できません。デスクトップ版の Chrome / Edge、または Android 版の Chrome で開いてください。</p>}
+        <DeviceStatusBar callRpc={deviceName ? connection.current?.call ?? null : null} />
         {navigating && !dialogOpen && <p role="status">画面を切り替えています。キー試験の動作中は終了を確認します…</p>}
       </div>
       {!deviceName && <main className="connection-gate" aria-label="接続案内">
@@ -1066,6 +1104,7 @@ function Harbour({ settingsRegistry }: { settingsRegistry: ReturnType<typeof cre
         <p>USBケーブルでLandsFallのセントラル側を接続してください</p>
         <button className="primary-button connect-button" type="button" disabled={!serialAvailable || isLoading || isClosing || closeFailed}
           onClick={() => void connect()}>{isClosing ? "接続を終了中…" : isLoading ? "接続中…" : "USB で接続"}</button>
+        <FirmwarePanel />
       </main>}
       {deviceName && studioUnlocked === false && <StudioUnlockGuide />}
       {deviceName && studioUnlocked === null && <main className="connection-gate" role="status">Studio のロック状態を確認しています。</main>}
