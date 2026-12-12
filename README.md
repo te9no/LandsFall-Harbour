@@ -5,6 +5,7 @@ LandsFall 専用のブラウザ設定アプリです。デスクトップ版 Chr
 [Harbour を開く](https://te9no.github.io/LandsFall-Harbour/)
 
 このフォークは本家に拡張機能を加えたものです。内容は [EXTENSION.md](EXTENSION.md) を参照してください。
+無線で接続する場合は、先に USB ケーブルを抜いてキーボードの Studio ロック解除キーを押す必要があります（[無線で接続するときの注意](EXTENSION.md#無線で接続するときの注意)）。
 
 ## ローカル開発
 
