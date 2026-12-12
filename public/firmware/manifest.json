@@ -6,7 +6,7 @@
   "appStart": "0x27000",
   "source": {
     "branch": "ext",
-    "commit": "f917505fdf5e792cf96c46c3c24b9fbc4dbb10c7"
+    "commit": "1a4910998b38279f3de37be05b829f525a7cba60"
   },
   "builtAt": "2026-12-12",
   "files": [
@@ -15,8 +15,8 @@
       "side": "left",
       "role": "central",
       "name": "landsfall_left-central-xiao-ble-zmk.uf2",
-      "size": 1034752,
-      "sha256": "d4944fa80c53eab9cfd812c7b7da70bb62cd1904558d8eb82f62c4652c02eefd"
+      "size": 1035264,
+      "sha256": "14e1816d7104a42572bb2cc2cf63625b310c63944bf186004c1b03403725529b"
     },
     {
       "central": "left",
@@ -39,8 +39,8 @@
       "side": "right",
       "role": "central",
       "name": "landsfall_right-central-xiao-ble-zmk.uf2",
-      "size": 1034752,
-      "sha256": "d6f3e9605314eb0e71310b3237e18294646479380e5ac6d5ff032d5682f3a5a4"
+      "size": 1035264,
+      "sha256": "e0ece493577314d938dc1697776b405e35be5f28377c7cac28b496c7a23d55d7"
     }
   ],
   "reset": {
