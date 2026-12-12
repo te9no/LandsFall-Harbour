@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import type { TrackpadCapabilities, TrackpadSettings } from "../trackpadSettingsProtocol";
-import { CORNER_ACTIONS, defaultExtSettings, EDGE_ACTIONS, TUNING_NUMBERS } from "./trackpadExt";
+import { CORNER_ACTIONS, defaultExtSettings, TUNING_NUMBERS } from "./trackpadExt";
 import type { ExtFlagKey, ExtNumberKey, ExtRange, TrackpadExtCapabilities, TrackpadExtSettings } from "./trackpadExt";
 
 const FILE_FORMAT = "landsfall-harbour-trackpad";
@@ -63,51 +63,47 @@ function pickFile(): Promise<File | null> {
   });
 }
 
-const COLOR = { outer: "#5aa9e6", inner: "#e6a15a", low: "#7fc97f", corner: "#d07fd0" };
+const COLOR = { guard: "#5aa9e6", corner: "#d07fd0" };
 
-/** Both pads with the strips and corners of the current draft, to scale. */
+/** Both pads with the outer-edge guard strip and the assigned corners, to scale. */
 function PadDiagram({ ext, caps }: { ext: TrackpadExtSettings; caps: TrackpadExtCapabilities }) {
   const W = 97.5, H = 64, gap = 14;
-  const side = (ext.edgeSideWidthTenthMm || caps.edgeSideWidthDefault || 80) / 10;
-  const bottom = (ext.edgeBottomWidthTenthMm || caps.edgeBottomWidthDefault || 80) / 10;
+  const guard = ext.edgeTypingGuardDisabled ? 0
+    : (ext.edgeGuardWidthTenthMm || caps.edgeGuardWidthDefault || 80) / 10;
   const corner = (caps.cornerSizeTenthMm || 120) / 10;
-  const outer = ext.edgeScrollDisabled ? 1 : ext.edgeOuterAction || 2;
-  const inner = ext.edgeCaretDisabled ? 1 : ext.edgeInnerAction || 3;
-  const low = ext.edgeCaretDisabled ? 1 : ext.edgeBottomAction || 3;
   const corners: [ExtNumberKey, boolean, number][] = [
     ["cornerTopOuterAction", true, 0], ["cornerTopInnerAction", false, 0],
     ["cornerBottomOuterAction", true, H - corner], ["cornerBottomInnerAction", false, H - corner],
   ];
-  const legend: [string, string][] = [
-    [COLOR.outer, `外側端: ${EDGE_ACTIONS[outer]}`], [COLOR.inner, `内側端: ${EDGE_ACTIONS[inner]}`],
-    [COLOR.low, `下端: ${EDGE_ACTIONS[low]}`], [COLOR.corner, "枠: 角タップ"],
+  const legend: [string, string, boolean][] = [
+    [COLOR.guard, guard ? "塗り: 外側端の打鍵中ガード" : "外側端の打鍵中ガード: オフ", true],
+    [COLOR.corner, "破線の枠: 角タップを割り当てた角", false],
   ];
   return (
     <figure style={{ margin: "12px 0" }}>
       <svg viewBox={`-1 -1 ${W * 2 + gap + 2} ${H + 2}`} style={{ width: "100%", maxWidth: 520, display: "block" }}
-        role="img" aria-label="端の帯と角の位置">
+        role="img" aria-label="外側端の帯と角タップの位置">
         {[0, 1].map((pad) => {
           const x0 = pad * (W + gap);
-          const outerX = pad ? x0 + W - side : x0, innerX = pad ? x0 : x0 + W - side;
+          const outerX = pad ? x0 + W - guard : x0;
           const cornerX = (isOuter: boolean) => ((pad === 1) === isOuter ? x0 + W - corner : x0);
           return (
             <g key={pad}>
               <rect x={x0} y={0} width={W} height={H} rx={3} fill="none" stroke="#777" strokeWidth={0.6} />
-              {low !== 1 && <rect x={x0} y={H - bottom} width={W} height={bottom} fill={COLOR.low} opacity={0.45} />}
-              {outer !== 1 && <rect x={outerX} y={0} width={side} height={H} fill={COLOR.outer} opacity={0.5} />}
-              {inner !== 1 && <rect x={innerX} y={0} width={side} height={H} fill={COLOR.inner} opacity={0.5} />}
+              {guard > 0 && <rect x={outerX} y={0} width={guard} height={H} fill={COLOR.guard} opacity={0.45} />}
               {corners.map(([name, isOuter, y]) => ext[name]
                 ? <rect key={name} x={cornerX(isOuter)} y={y} width={corner} height={corner} fill="none"
-                    stroke={COLOR.corner} strokeWidth={1.2} /> : null)}
+                    stroke={COLOR.corner} strokeWidth={1.2} strokeDasharray="2 1.2" /> : null)}
               <text x={x0 + W / 2} y={H / 2} textAnchor="middle" fontSize={6} fill="#999">{pad ? "右" : "左"}</text>
             </g>
           );
         })}
       </svg>
       <figcaption className="keymap-help" style={{ display: "flex", flexWrap: "wrap", gap: "4px 14px", margin: "6px 0 0" }}>
-        {legend.map(([fill, text]) => (
+        {legend.map(([color, text, filled]) => (
           <span key={text}>
-            <span style={{ display: "inline-block", width: 10, height: 10, background: fill, marginRight: 5, verticalAlign: "middle" }} />
+            <span style={{ display: "inline-block", width: 10, height: 10, marginRight: 5, verticalAlign: "middle",
+              background: filled ? color : "none", border: filled ? "none" : `1.5px dashed ${color}`, boxSizing: "border-box" }} />
             {text}
           </span>
         ))}
@@ -198,34 +194,21 @@ export default function TrackpadExtPanel({ draft, capabilities, disabled, profil
       {children}
     </div>
   );
-  const edgeOptions = (first: string) => EDGE_ACTIONS.map((text, id) => (id ? text : first));
-  const tuned = TUNING_NUMBERS.some((name) => ext[name] !== 0) || ext.edgeRepeatDisabled || ext.edgeTypingGuardDisabled;
+  const tuned = TUNING_NUMBERS.some((name) => ext[name] !== 0) || ext.edgeTypingGuardDisabled;
   const resetTuning = () => {
-    const defaults = defaultExtSettings();
-    replace({ ...draft, ext: { ...defaults, edgeScrollDisabled: ext.edgeScrollDisabled,
-      edgeCaretDisabled: ext.edgeCaretDisabled, cursorInertiaDisabled: ext.cursorInertiaDisabled } });
+    replace({ ...draft, ext: { ...defaultExtSettings(), cursorInertiaDisabled: ext.cursorInertiaDisabled } });
   };
 
   return (
     <fieldset disabled={disabled}>
-      <legend>端なぞり・カーソル慣性（拡張）</legend>
-      {check("edgeScrollDisabled", caps.supportsEdgeGestures, "左右の外側端をなぞって縦スクロール")}
-      {check("edgeCaretDisabled", caps.supportsEdgeGestures, "内側端・下端をなぞってキャレット移動（↑↓・←→）")}
+      <legend>角タップ・カーソル慣性・打鍵ガード（拡張）</legend>
       {check("cursorInertiaDisabled", caps.supportsCursorInertia, "カーソルの慣性移動を使う")}
-      {!caps.supportsEdgeTuning
-        ? <p className="keymap-help">帯の幅・割り当て・角タップ・打鍵ガードの設定には対応ファームウェアが必要です。</p>
+      <p className="keymap-help">端をなぞる操作（スクロールや矢印キー）は、ジェスチャータブの辺ジェスチャーで割り当てます。</p>
+      {!caps.supportsTuning
+        ? <p className="keymap-help">角タップ・打鍵ガードの設定には対応ファームウェアが必要です。</p>
         : <>
-          <h3 style={heading}>端なぞりと角タップ</h3>
+          <h3 style={heading}>角タップ</h3>
           <PadDiagram ext={ext} caps={caps} />
-          {slider("edgeSideWidthTenthMm", caps.edgeWidthTenthMm, caps.edgeSideWidthDefault, "左右の帯の幅", "mm", 10, 5)}
-          {slider("edgeBottomWidthTenthMm", caps.edgeWidthTenthMm, caps.edgeBottomWidthDefault, "下端の帯の高さ", "mm", 10, 5)}
-          {slider("edgeStepTenthMm", caps.edgeStepTenthMm, caps.edgeStepDefault, "キー1回あたりの移動距離", "mm", 10, 5)}
-          {grid(<>
-            {select("edgeOuterAction", "外側端の動作", edgeOptions("既定（スクロール）"), caps.edgeActionCount)}
-            {select("edgeInnerAction", "内側端の動作", edgeOptions("既定（キャレット移動）"), caps.edgeActionCount)}
-            {select("edgeBottomAction", "下端の動作", edgeOptions("既定（キャレット移動）"), caps.edgeActionCount)}
-          </>)}
-          {check("edgeRepeatDisabled", true, "なぞった指を端で止めると、キーを出し続ける")}
           <p className="keymap-help">角タップ: 四隅を1本指で短くタップします。外側は左パッドの左・右パッドの右です。割り当てた角ではタップが左クリックになりません。</p>
           {grid(<>
             {select("cornerTopOuterAction", "上・外側の角", CORNER_ACTIONS, caps.cornerActionCount)}
@@ -240,9 +223,11 @@ export default function TrackpadExtPanel({ draft, capabilities, disabled, profil
           <p className="keymap-help">打鍵ガード: キーを押してからこの時間内に触れた指を無視します。入力中の誤タッチ対策です。</p>
           {(caps.edgeTypingGuardMs?.max ?? 0) > 0 && <>
             {check("edgeTypingGuardDisabled", true, "打鍵中に外側端へ触れた指を無視する")}
-            {!ext.edgeTypingGuardDisabled &&
-              slider("edgeTypingGuardMs", caps.edgeTypingGuardMs, caps.edgeTypingGuardDefault, "キーを押してから無視する時間", "ms", 1, 50)}
-            <p className="keymap-help">キーを押してからこの時間内に外側端（左パッドの左端・右パッドの右端）に触れた指は、離すまで無視します。端スクロールにも、指の本数にもなりません。帯の幅は左右の帯の幅と同じです。</p>
+            {!ext.edgeTypingGuardDisabled && <>
+              {slider("edgeTypingGuardMs", caps.edgeTypingGuardMs, caps.edgeTypingGuardDefault, "キーを押してから無視する時間", "ms", 1, 50)}
+              {slider("edgeGuardWidthTenthMm", caps.edgeGuardWidthTenthMm, caps.edgeGuardWidthDefault, "外側端の帯の幅", "mm", 10, 5)}
+            </>}
+            <p className="keymap-help">キーを押してからこの時間内に外側端（左パッドの左端・右パッドの右端）に触れた指は、離すまで無視します。カーソル移動にも、指の本数にもなりません。</p>
           </>}
           {(caps.precisionSpeedPercent?.max ?? 0) > 0 && <>
             {slider("precisionSpeedPercent", caps.precisionSpeedPercent, 0, "指を足したときのカーソル速度", "%", 1, 5, "オフ")}

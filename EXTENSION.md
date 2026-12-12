@@ -12,10 +12,10 @@
 | ファームウェアの書き込み（自動・ドライブ選択） | `src/ext/FirmwarePanel.tsx`、`public/firmware/` | `src/App.tsx` の接続画面 |
 | 版・電池残量の表示 | `src/ext/DeviceStatusBar.tsx` | `src/App.tsx` のメッセージ欄 |
 | キーマップの書き出し・読み込み（JSON） | `src/ext/keymapFile.ts` | `src/App.tsx` のキーマップ操作欄 |
-| トラックパッドの拡張設定（角タップ、カーソル慣性、打鍵ガード、精密ポインティング、端なぞり）と設定の書き出し・読み込み | `src/ext/trackpadExt.ts`、`src/ext/TrackpadExtPanel.tsx` | `src/trackpadSettingsProtocol.ts`、`src/TrackpadSettingsPanel.tsx` |
+| トラックパッドの拡張設定（角タップ、カーソル慣性、打鍵ガード、精密ポインティング）と設定の書き出し・読み込み | `src/ext/trackpadExt.ts`、`src/ext/TrackpadExtPanel.tsx` | `src/trackpadSettingsProtocol.ts`、`src/TrackpadSettingsPanel.tsx` |
 
 拡張の項目は、対応するファームウェアに接続したときだけ表示されます。本家のファームウェアでは本家の Harbour と同じ表示になります。
-端なぞりのスイッチは、端なぞりを有効にしてビルドしたファームウェアでだけ操作できます（既定のビルドでは本家の辺ジェスチャーを使います）。
+端をなぞる操作は本家の辺ジェスチャー（ジェスチャータブ）で割り当てます。以前の独自の端なぞりは削除しました。
 
 ## 通信
 
