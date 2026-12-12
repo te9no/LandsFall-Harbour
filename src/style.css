@@ -655,9 +655,13 @@ fieldset.binding-editor { min-width: 0; margin: 0; }
 .gesture-region-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .5rem; }
 .gesture-selected-settings { border-top: 1px solid #363636; margin-top: .8rem; padding-top: .8rem; }
 .gesture-selected-settings > h3 { margin: 0 0 .6rem; }
+.gesture-swipe-travel,
 .gesture-selected-settings .gesture-mode-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; max-width: 24rem; }
+.gesture-swipe-travel label:has(input),
 .gesture-selected-settings .gesture-mode-fields label:has(input) { grid-template-columns: 1fr auto; }
+.gesture-swipe-travel input,
 .gesture-selected-settings .gesture-mode-fields input { grid-column: 1 / -1; width: 100%; }
+.gesture-swipe-travel .keymap-help,
 .gesture-selected-settings .gesture-mode-fields .keymap-help { margin: 0; }
 .gesture-selected-settings .gesture-mode-fields .keymap-help:empty { display: none; }
 

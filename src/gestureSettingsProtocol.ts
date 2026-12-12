@@ -35,6 +35,8 @@ export const edgeCrossMin = 1;
 export const edgeTriggerDefault = { travel: 12, cross: 6 };
 export type EdgeTrigger = { travel: number; cross: number };
 export const dragReleaseMaxMs = 1000;
+export const swipeTravelMinMm = 1;
+export const swipeTravelMaxMm = 20;
 export type ThreeFingerAction = "swipe" | "drag";
 export const tapOptions = [
   { bit: 1 << 0, label: "タップホールド" },
@@ -46,7 +48,8 @@ const maxDisabledTaps = tapOptions.reduce((mask, { bit }) => mask | bit, 0);
 export type RotationSettings = { sensitivity: number; modes: number[] };
 export type GestureSettings = { continuous: boolean; single: boolean; sensitivity: number[];
   regions?: number[]; edgeTriggers?: EdgeTrigger[]; cornerTravel?: number; modes?: number[];
-  threeFingerAction?: ThreeFingerAction; dragReleaseMs?: number; disabledTaps?: number; rotation?: RotationSettings; tipTapHold?: number };
+  threeFingerAction?: ThreeFingerAction; dragReleaseMs?: number; disabledTaps?: number; rotation?: RotationSettings; tipTapHold?: number;
+  swipeTravelMm?: number };
 export type GestureSnapshot = { apiVersion: number; revision: number; status: number;
   applied: GestureSettings; saved: GestureSettings };
 
@@ -60,7 +63,8 @@ export function encodeSettings(value: GestureSettings) {
 }
 
 export function equalGestureSettings(a: GestureSettings, b: GestureSettings) {
-  return a.tipTapHold === b.tipTapHold && a.rotation?.sensitivity === b.rotation?.sensitivity &&
+  return a.swipeTravelMm === b.swipeTravelMm &&
+    a.tipTapHold === b.tipTapHold && a.rotation?.sensitivity === b.rotation?.sensitivity &&
     (!a.rotation || a.rotation.modes.every((mode, index) => mode === b.rotation?.modes[index])) &&
     a.disabledTaps === b.disabledTaps && a.dragReleaseMs === b.dragReleaseMs && a.threeFingerAction === b.threeFingerAction && a.continuous === b.continuous && a.single === b.single &&
     a.sensitivity.every((value, index) => value === b.sensitivity[index]) &&
@@ -121,6 +125,7 @@ export function decodeGestureSettings(bytes: Uint8Array): GestureSnapshot {
   let appliedTipTapHold = 0, savedTipTapHold = 0;
   let applied: Uint8Array | undefined, saved: Uint8Array | undefined;
   let appliedRotation: Uint8Array | undefined, savedRotation: Uint8Array | undefined;
+  let appliedSwipeTravelMm: number | undefined, savedSwipeTravelMm: number | undefined;
   while (reader.pos < reader.len) {
     const tag = reader.uint32();
     switch (tag) {
@@ -139,6 +144,8 @@ export function decodeGestureSettings(bytes: Uint8Array): GestureSnapshot {
       case 106: savedRotation = reader.bytes(); break;
       case 112: appliedTipTapHold = reader.uint32(); break;
       case 120: savedTipTapHold = reader.uint32(); break;
+      case 144: appliedSwipeTravelMm = reader.uint32(); break;
+      case 152: savedSwipeTravelMm = reader.uint32(); break;
       default: reader.skipType(tag & 7);
     }
   }
@@ -183,6 +190,15 @@ export function decodeGestureSettings(bytes: Uint8Array): GestureSnapshot {
     active.rotation = decodeRotation(appliedRotation);
     stored.rotation = decodeRotation(savedRotation);
   }
+  if (appliedSwipeTravelMm !== undefined || savedSwipeTravelMm !== undefined) {
+    if (appliedSwipeTravelMm === undefined || savedSwipeTravelMm === undefined ||
+        appliedSwipeTravelMm < swipeTravelMinMm || appliedSwipeTravelMm > swipeTravelMaxMm ||
+        savedSwipeTravelMm < swipeTravelMinMm || savedSwipeTravelMm > swipeTravelMaxMm) {
+      throw new Error("スワイプの発動距離が不正です。");
+    }
+    active.swipeTravelMm = appliedSwipeTravelMm;
+    stored.swipeTravelMm = savedSwipeTravelMm;
+  }
   return { apiVersion: version, revision, status, applied: active, saved: stored };
 }
 
@@ -203,6 +219,9 @@ export async function callGestureSettings(
     }
     if (settings.tipTapHold !== undefined) {
       request.uint32(64).uint32(settings.tipTapHold + 1);
+    }
+    if (settings.swipeTravelMm !== undefined) {
+      request.uint32(80).uint32(settings.swipeTravelMm);
     }
     if (settings.rotation) {
       request.uint32(58).bytes(Uint8Array.of(settings.rotation.sensitivity, ...settings.rotation.modes));

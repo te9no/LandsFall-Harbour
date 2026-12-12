@@ -9,6 +9,7 @@ import type { StudioRpcCall } from "./studioRpc";
 import {
   callGestureSettings, dragReleaseMaxMs, equalGestureSettings, gestureSensitivityLabels, gestureSettingsSubsystem,
   gestureModeChoices, gestureSensitivitySteps, legacyGestureSensitivitySteps, tapOptions, gestureModeLabels,
+  swipeTravelMinMm, swipeTravelMaxMm,
 } from "./gestureSettingsProtocol";
 import type { GestureSettings, GestureSnapshot } from "./gestureSettingsProtocol";
 
@@ -152,6 +153,7 @@ export default function GestureSettingsPanel({ callRpc, unlocked, onSupported, o
   }
 
   const disabledTaps = draft?.disabledTaps;
+  const swipeTravelMm = draft?.swipeTravelMm;
   return <div className="gesture-response-settings">
     {disabledTaps !== undefined && <fieldset className="gesture-mode-fields gesture-tap-options" disabled={!unlocked}
       aria-describedby="gesture-tap-scope">
@@ -167,6 +169,20 @@ export default function GestureSettingsPanel({ callRpc, unlocked, onSupported, o
         {label}
       </label>)}
       <p id="gesture-tap-scope" className="keymap-help">全レイヤー・全接続先に適用します。Windows の PTP では Windows 側で設定します。</p>
+    </fieldset>}
+    {swipeTravelMm !== undefined && <fieldset className="gesture-mode-fields gesture-swipe-travel" disabled={!unlocked}>
+      <label>スワイプの発動距離
+        <output>{swipeTravelMm} mm</output>
+        <input type="range" min={swipeTravelMinMm} max={swipeTravelMaxMm} step={1} value={swipeTravelMm}
+          aria-valuetext={`${swipeTravelMm} mm`} aria-describedby="swipe-travel-help" onChange={event => {
+            const swipeTravelMm = event.currentTarget.valueAsNumber;
+            setError("");
+            setDraft(previous => previous && { ...previous, swipeTravelMm });
+          }} />
+      </label>
+      <p id="swipe-travel-help" className="keymap-help">
+        3本指・4本指の上下左右で共通です。全レイヤー・全接続先に適用します。
+      </p>
     </fieldset>}
     <div className="gesture-editor-layout">
     {showDiagram && <GestureRegionEditor layouts={layouts} sideMask={sideMask} values={draft?.regions} disabled={!unlocked}
