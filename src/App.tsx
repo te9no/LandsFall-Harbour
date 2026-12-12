@@ -41,7 +41,7 @@ import SettingsBackupButton from "./ext/SettingsBackupButton";
 import { keymapFromBackup } from "./ext/settingsBackup";
 import FirmwarePanel from "./ext/FirmwarePanel";
 import WirelessConnect from "./ext/WirelessConnect";
-import { connectWireless } from "./ext/wirelessTransport";
+import { connectWireless, isWirelessLabel, WIRELESS_NO_REPLY } from "./ext/wirelessTransport";
 import { buildKeymapFile, downloadKeymapFile, keymapImportSummary, pickKeymapFile, planKeymapImport } from "./ext/keymapFile";
 
 type Session = {
@@ -658,7 +658,10 @@ function Harbour({ settingsRegistry }: { settingsRegistry: ReturnType<typeof cre
       };
       connection.current = session;
       setStudioUnlocked(null);
-      const response = await session.call({ core: { getDeviceInfo: true } }, 5000, "デバイス情報取得");
+      const response = await session.call({ core: { getDeviceInfo: true } }, 5000, "デバイス情報取得")
+        .catch((cause) => { // te9no extension: why a wireless link stays silent.
+          throw cause instanceof StudioRpcTimeoutError && isWirelessLabel(transport.label) ? new Error(WIRELESS_NO_REPLY) : cause;
+        });
       if (connection.current !== session) return;
       const name = response.core?.getDeviceInfo?.name;
       if (!name) throw new Error("ZMK Studio のデバイス情報を取得できませんでした。");

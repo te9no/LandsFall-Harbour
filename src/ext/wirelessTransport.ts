@@ -19,6 +19,18 @@ function explain(cause: unknown): Error {
     `この接続先に切り替わっていることを確認してください。（${detail}）`);
 }
 
+/** The firmware takes Studio requests only on the link its keystrokes go to:
+ * with USB output selected, or another slot active, a wireless request is
+ * dropped without an answer. */
+export const WIRELESS_NO_REPLY =
+  "無線で接続しましたが、キーボードが応答しません。キーボードは、いまキー入力を送っている接続先からしか設定の要求を受け付けません。" +
+  "USB ケーブルが挿さっている場合は抜くか、出力を無線に切り替えてください（&out OUT_BLE）。" +
+  "また、このコンピューターのスロットを選んでおいてください。そのうえで、もう一度「無線で接続」を押してください。";
+
+export function isWirelessLabel(label: string): boolean {
+  return label.startsWith("無線: ");
+}
+
 export async function connectWireless(): Promise<HarbourSerialTransport> {
   let transport: Awaited<ReturnType<typeof connectGatt>>;
   try {
