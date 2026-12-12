@@ -12,7 +12,12 @@
 | ファームウェアの書き込み（自動・ドライブ選択） | `src/ext/FirmwarePanel.tsx`、`public/firmware/` | `src/App.tsx` の接続画面 |
 | 版・電池残量の表示 | `src/ext/DeviceStatusBar.tsx` | `src/App.tsx` のメッセージ欄 |
 | キーマップの書き出し・読み込み（JSON） | `src/ext/keymapFile.ts` | `src/App.tsx` のキーマップ操作欄 |
+| 全設定の書き出し（JSON。キーマップ、全接続先のトラックパッド設定とベースレイヤー、ジェスチャー、有効レイヤー、座標補正） | `src/ext/settingsBackup.ts`、`src/ext/SettingsBackupButton.tsx` | `src/App.tsx` のサイドバー、キーマップ読み込み |
 | トラックパッドの拡張設定（角タップ、カーソル慣性、打鍵ガード、精密ポインティング）と設定の書き出し・読み込み | `src/ext/trackpadExt.ts`、`src/ext/TrackpadExtPanel.tsx` | `src/trackpadSettingsProtocol.ts`、`src/TrackpadSettingsPanel.tsx` |
+
+全設定のファイルは、キーマップの「読み込み」と、トラックパッド設定の「設定を読み込み」（表示中の接続先の分）でそのまま読み込めます。
+書き出すのは各設定の保存済みの値で、キーマップだけは画面に表示中の内容です。読み出せなかった項目はファイルの `skipped` と画面に一覧します
+（無線接続中は、接続中のスロット以外のトラックパッド設定を読めないことがあります）。
 
 拡張の項目は、対応するファームウェアに接続したときだけ表示されます。本家のファームウェアでは本家の Harbour と同じ表示になります。
 端をなぞる操作は本家の辺ジェスチャー（ジェスチャータブ）で割り当てます。以前の独自の端なぞりは削除しました。

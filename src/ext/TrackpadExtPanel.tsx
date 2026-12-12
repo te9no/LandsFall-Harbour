@@ -5,6 +5,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { TrackpadCapabilities, TrackpadSettings } from "../trackpadSettingsProtocol";
 import { CORNER_ACTIONS, defaultExtSettings, TUNING_NUMBERS } from "./trackpadExt";
 import type { ExtFlagKey, ExtNumberKey, ExtRange, TrackpadExtCapabilities, TrackpadExtSettings } from "./trackpadExt";
+import { SETTINGS_BACKUP_FORMAT, trackpadFromBackup } from "./settingsBackup";
 
 const FILE_FORMAT = "landsfall-harbour-trackpad";
 
@@ -34,10 +35,14 @@ function mergeTyped<T extends object>(template: T, source: Record<string, unknow
 }
 
 /** Reads a backup into the shape of `template`; keys the file lacks keep the template's value.
- * Version 1 files (from the patched bundle) carry the extension fields at the top level. */
-export function parseTrackpadFile(text: string, template: TrackpadSettings): TrackpadSettings {
+ * Version 1 files (from the patched bundle) carry the extension fields at the top level.
+ * A full settings backup supplies the profile of `profileLabel`. */
+export function parseTrackpadFile(text: string, template: TrackpadSettings, profileLabel: string): TrackpadSettings {
   let data: { format?: unknown; version?: unknown; settings?: unknown };
   try { data = JSON.parse(text); } catch { throw new Error("JSON として読み取れませんでした。"); }
+  if (data?.format === SETTINGS_BACKUP_FORMAT) {
+    data = { format: FILE_FORMAT, version: 2, settings: trackpadFromBackup(data as never, profileLabel) };
+  }
   if (data?.format !== FILE_FORMAT || (data.version !== 1 && data.version !== 2) ||
       typeof data.settings !== "object" || !data.settings) {
     throw new Error("LandsFall Harbour のトラックパッド設定ファイルではありません。");
@@ -145,7 +150,7 @@ export default function TrackpadExtPanel({ draft, capabilities, disabled, profil
           const file = await pickFile();
           if (!file) return;
           try {
-            replace(parseTrackpadFile(await file.text(), { ...makeDefault(), ...draft }));
+            replace(parseTrackpadFile(await file.text(), { ...makeDefault(), ...draft }, profileLabel));
             setNote(`${file.name} を読み込みました。内容を確認して保存してください。`);
           } catch (error) {
             setNote(error instanceof Error ? error.message : "読み込めませんでした。");
